@@ -93,7 +93,7 @@ void ShadowEffect::SetDirectionaLight(const DirectionalLight& directionaLight)
 {
     mDirectionaLight = &directionaLight;
 }
-void ShadowEffect::SetFOcus(const Math::Vector3& focusPoint)
+void ShadowEffect::SetFocus(const Math::Vector3& focusPoint)
 {
     mFocusPoint = focusPoint;
 }

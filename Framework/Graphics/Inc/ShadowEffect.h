@@ -27,7 +27,7 @@ namespace GomiEngine::Graphics
         void DebugUI();
 
         void SetDirectionaLight(const DirectionalLight& directionaLight);
-        void SetFOcus(const Math::Vector3& focusPoint);
+        void SetFocus(const Math::Vector3& focusPoint);
         void SetSize(float size);
         const Camera& GetLightCamera() const;
         const Texture& GetDepthMap() const;
