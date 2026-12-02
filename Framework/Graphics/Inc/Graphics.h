@@ -2,12 +2,14 @@
 
 #include "Common.h"
 
+#include "BillboardEffect.h"
 #include "BlendState.h"
 #include "Camera.h"
 #include "Color.h"
 #include "ConstantBuffer.h"
 #include "DebugUI.h"
 #include "DirectionalLight.h"
+#include "GaussianBlurEffect.h"
 #include "GraphicsSystem.h"
 #include "Material.h"
 #include "MeshTypes.h"

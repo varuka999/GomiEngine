@@ -38,5 +38,8 @@ namespace GomiEngine::Graphics
 
         // screen quad
         static MeshPX CreateScreenQuadPX();
+
+        // sprite quad
+        static MeshPX CreateSpriteQuad(float width, float height);
     };
 }

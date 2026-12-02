@@ -36,6 +36,7 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Shaders", "Shaders", "{D7CD
 		Assets\Shaders\DoSomething.fx = Assets\Shaders\DoSomething.fx
 		Assets\Shaders\DoTexture.fx = Assets\Shaders\DoTexture.fx
 		Assets\Shaders\DoTransform.fx = Assets\Shaders\DoTransform.fx
+		Assets\Shaders\GaussianBlur.fx = Assets\Shaders\GaussianBlur.fx
 		Assets\Shaders\PostProcessing.fx = Assets\Shaders\PostProcessing.fx
 		Assets\Shaders\Shadow.fx = Assets\Shaders\Shadow.fx
 		Assets\Shaders\Standard.fx = Assets\Shaders\Standard.fx
@@ -69,6 +70,10 @@ EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "04_HelloShadow", "VGP330\04_HelloShadow\04_HelloShadow.vcxproj", "{34A92CA8-7494-4A38-9B24-E20609D1A086}"
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "05_HelloTerrain", "VGP330\05_HelloTerrain\05_HelloTerrain.vcxproj", "{76B2E4F1-3B70-44FA-BD84-92BD5A0A01E6}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "06_GaussianBlur", "VGP330\06_GaussianBlur\06_GaussianBlur.vcxproj", "{53279505-7CF1-44DB-AA15-5B71DCB3E22F}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "07_HelloBillboard", "VGP330\07_HelloBillboard\07_HelloBillboard.vcxproj", "{DB493F50-44A9-4D20-A59B-2B86BE7DA907}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -238,6 +243,22 @@ Global
 		{76B2E4F1-3B70-44FA-BD84-92BD5A0A01E6}.Release|x64.Build.0 = Release|x64
 		{76B2E4F1-3B70-44FA-BD84-92BD5A0A01E6}.Release|x86.ActiveCfg = Release|Win32
 		{76B2E4F1-3B70-44FA-BD84-92BD5A0A01E6}.Release|x86.Build.0 = Release|Win32
+		{53279505-7CF1-44DB-AA15-5B71DCB3E22F}.Debug|x64.ActiveCfg = Debug|x64
+		{53279505-7CF1-44DB-AA15-5B71DCB3E22F}.Debug|x64.Build.0 = Debug|x64
+		{53279505-7CF1-44DB-AA15-5B71DCB3E22F}.Debug|x86.ActiveCfg = Debug|Win32
+		{53279505-7CF1-44DB-AA15-5B71DCB3E22F}.Debug|x86.Build.0 = Debug|Win32
+		{53279505-7CF1-44DB-AA15-5B71DCB3E22F}.Release|x64.ActiveCfg = Release|x64
+		{53279505-7CF1-44DB-AA15-5B71DCB3E22F}.Release|x64.Build.0 = Release|x64
+		{53279505-7CF1-44DB-AA15-5B71DCB3E22F}.Release|x86.ActiveCfg = Release|Win32
+		{53279505-7CF1-44DB-AA15-5B71DCB3E22F}.Release|x86.Build.0 = Release|Win32
+		{DB493F50-44A9-4D20-A59B-2B86BE7DA907}.Debug|x64.ActiveCfg = Debug|x64
+		{DB493F50-44A9-4D20-A59B-2B86BE7DA907}.Debug|x64.Build.0 = Debug|x64
+		{DB493F50-44A9-4D20-A59B-2B86BE7DA907}.Debug|x86.ActiveCfg = Debug|Win32
+		{DB493F50-44A9-4D20-A59B-2B86BE7DA907}.Debug|x86.Build.0 = Debug|Win32
+		{DB493F50-44A9-4D20-A59B-2B86BE7DA907}.Release|x64.ActiveCfg = Release|x64
+		{DB493F50-44A9-4D20-A59B-2B86BE7DA907}.Release|x64.Build.0 = Release|x64
+		{DB493F50-44A9-4D20-A59B-2B86BE7DA907}.Release|x86.ActiveCfg = Release|Win32
+		{DB493F50-44A9-4D20-A59B-2B86BE7DA907}.Release|x86.Build.0 = Release|Win32
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -264,6 +285,8 @@ Global
 		{3AF9F7FD-C23E-477D-A86F-89A03057CA6F} = {E4945D0C-4273-4118-8295-FA20F9AFC4A8}
 		{34A92CA8-7494-4A38-9B24-E20609D1A086} = {E4945D0C-4273-4118-8295-FA20F9AFC4A8}
 		{76B2E4F1-3B70-44FA-BD84-92BD5A0A01E6} = {E4945D0C-4273-4118-8295-FA20F9AFC4A8}
+		{53279505-7CF1-44DB-AA15-5B71DCB3E22F} = {E4945D0C-4273-4118-8295-FA20F9AFC4A8}
+		{DB493F50-44A9-4D20-A59B-2B86BE7DA907} = {E4945D0C-4273-4118-8295-FA20F9AFC4A8}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {5F168672-F31E-4440-8DCA-36403ADDC06C}
