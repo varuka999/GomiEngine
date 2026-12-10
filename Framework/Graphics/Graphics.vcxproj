@@ -139,6 +139,7 @@
     <ClInclude Include="Inc\ConstantBuffer.h" />
     <ClInclude Include="Inc\DebugUI.h" />
     <ClInclude Include="Inc\DirectionalLight.h" />
+    <ClInclude Include="Inc\FoilEffect.h" />
     <ClInclude Include="Inc\GaussianBlurEffect.h" />
     <ClInclude Include="Inc\Graphics.h" />
     <ClInclude Include="Inc\GraphicsSystem.h" />
@@ -172,6 +173,7 @@
     <ClCompile Include="Src\Camera.cpp" />
     <ClCompile Include="Src\ConstantBuffer.cpp" />
     <ClCompile Include="Src\DebugUI.cpp" />
+    <ClCompile Include="Src\FoilEffect.cpp" />
     <ClCompile Include="Src\GaussianBlurEffect.cpp" />
     <ClCompile Include="Src\GraphicsSystem.cpp" />
     <ClCompile Include="Src\MeshBuffer.cpp" />

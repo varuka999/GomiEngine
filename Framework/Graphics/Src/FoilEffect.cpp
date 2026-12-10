@@ -1,0 +1,87 @@
+#include "Precompiled.h"
+#include "FoilEffect.h"
+
+#include "Camera.h"
+#include "VertexTypes.h"
+#include "RenderObject.h"
+
+using namespace GomiEngine;
+using namespace GomiEngine::Graphics;
+
+void FoilEffect::Initialize(const std::filesystem::path& shaderPath)
+{
+	mTransformBuffer.Initialize();
+	mLightBuffer.Initialize();
+	mMaterialBuffer.Initialize();
+	mSettingsBuffer.Initialize();
+
+	mVertexShader.Initialize<Vertex>(shaderPath);
+	mPixelShader.Initialize(shaderPath);
+	mSampler.Initialize(Sampler::Filter::Linear, Sampler::AddressMode::Wrap);
+}
+void FoilEffect::Terminate()
+{
+	mSampler.Terminate();
+	mPixelShader.Terminate();
+	mVertexShader.Terminate();
+	mSettingsBuffer.Terminate();
+	mMaterialBuffer.Terminate();
+	mLightBuffer.Terminate();
+	mTransformBuffer.Terminate();
+}
+void FoilEffect::Begin()
+{
+	mVertexShader.Bind();
+	mPixelShader.Bind();
+	mSampler.BindPS(0);
+
+	mTransformBuffer.BindVS(0);
+	mLightBuffer.BindVS(1);
+	mLightBuffer.BindPS(1);
+	mMaterialBuffer.BindPS(2);
+	mSettingsBuffer.BindPS(3);
+
+	mSettingsBuffer.Update(mSettingsData);
+}
+void FoilEffect::End()
+{
+}
+void FoilEffect::Render(const RenderObject& renderObject)
+{
+	const Math::Matrix4 matWorld = renderObject.transform.GetMatrix();
+	const Math::Matrix4 matView = mCamera->GetViewMatrix();
+	const Math::Matrix4 matProj = mCamera->GetProjectionMatrix();
+	const Math::Matrix4 matFinal = matWorld * matView * matProj;
+
+	TransformData data;
+	data.wvp = Math::Transpose(matFinal);
+	data.world = Math::Transpose(matWorld);
+	data.viewPosition = mCamera->GetPosition();
+
+	mTransformBuffer.Update(data);
+	mLightBuffer.Update(*mDirectionalLight);
+	mMaterialBuffer.Update(renderObject.material);
+
+	TextureManager* tm = TextureManager::Get();
+	tm->BindPS(renderObject.diffuseMapId, 0);
+
+	renderObject.meshBuffer.Render();
+}
+void FoilEffect::DebugUI()
+{
+	if (ImGui::CollapsingHeader("FoilEffect", ImGuiTreeNodeFlags_DefaultOpen))
+	{
+		ImGui::DragFloat("FoilStrength", &mSettingsData.foilStrength, 0.01f, 0.0f, 3.0f);
+		ImGui::DragFloat("RainbowScale", &mSettingsData.rainbowScale, 0.01f, 0.1f, 5.0f);
+		ImGui::DragFloat("RainbowShift", &mSettingsData.rainbowShift, 0.01f, -2.0f, 2.0f);
+		ImGui::DragFloat("HighlightPower", &mSettingsData.highlightPower, 0.1f, 1.0f, 128.0f);
+	}
+}
+void FoilEffect::SetCamera(const Camera& camera)
+{
+	mCamera = &camera;
+}
+void FoilEffect::SetDirectionalLight(const DirectionalLight& directionalLight)
+{
+	mDirectionalLight = &directionalLight;
+}

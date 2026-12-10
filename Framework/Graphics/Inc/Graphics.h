@@ -9,6 +9,7 @@
 #include "ConstantBuffer.h"
 #include "DebugUI.h"
 #include "DirectionalLight.h"
+#include "FoilEffect.h"
 #include "GaussianBlurEffect.h"
 #include "GraphicsSystem.h"
 #include "Material.h"
