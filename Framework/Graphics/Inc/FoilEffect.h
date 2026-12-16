@@ -47,6 +47,11 @@ namespace GomiEngine::Graphics
             float detailScale = 80.0f;
             float rainbowSaturation = 1.0f;
             float whiteHighlightStrength = 0.3f;
+
+            float artworkFoil = 1.0f;
+            float textFoil = 1.0f;
+            float frameFoil = 0.6f;
+            int useFoilMask = 1;
         };
 
         using TransformBuffer = TypedConstantBuffer<TransformData>;

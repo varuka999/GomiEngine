@@ -79,6 +79,16 @@ void FoilEffect::DebugUI()
 		ImGui::DragFloat("DetailScale", &mSettingsData.detailScale, 1.0f, 1.0f, 150.0f);
 		ImGui::DragFloat("RainbowSaturation", &mSettingsData.rainbowSaturation, 0.01f, 0.0f, 1.0f);
 		ImGui::DragFloat("WhiteHighlightStrength", &mSettingsData.whiteHighlightStrength, 0.01f, 0.0f, 2.0f);
+
+		bool useFoilMask = mSettingsData.useFoilMask > 0;
+		if (ImGui::Checkbox("UseFoilMask", &useFoilMask))
+		{
+			mSettingsData.useFoilMask = useFoilMask ? 1 : 0;
+		}
+
+		ImGui::DragFloat("ArtworkFoil", &mSettingsData.artworkFoil, 0.01f, 0.0f, 1.0f);
+		ImGui::DragFloat("TextFoil", &mSettingsData.textFoil, 0.01f, 0.0f, 1.0f);
+		ImGui::DragFloat("FrameFoil", &mSettingsData.frameFoil, 0.01f, 0.0f, 1.0f);
 	}
 }
 void FoilEffect::SetCamera(const Camera& camera)

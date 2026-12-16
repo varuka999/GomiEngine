@@ -35,6 +35,11 @@ cbuffer SettingsBuffer : register(b3)
     float detailScale;
     float rainbowSaturation;
     float whiteHighlightStrength;
+    
+    float artworkFoil;
+    float textFoil;
+    float frameFoil;
+    int useFoilMask;
 }
 
 SamplerState textureSampler : register(s0);
@@ -89,6 +94,31 @@ float3 GetFoilNormal(float2 texCoord, float3 n, float3 t, float3 b)
     return normalize(n + t * waveX * detailStrength + b * waveY * detailStrength);
 }
 
+float GetRectangleMask(float2 texCoord, float2 minimum, float2 maximum)
+{
+    float feather = 0.01f;
+
+    float2 lower = smoothstep(minimum, minimum + feather, texCoord);
+    float2 upper = 1.0f - smoothstep(maximum - feather, maximum, texCoord);
+
+    return lower.x * lower.y * upper.x * upper.y;
+}
+
+float GetFoilMask(float2 texCoord)
+{
+    if (useFoilMask == 0)
+    {
+        return 1.0f;
+    }
+
+    float artworkMask = GetRectangleMask(texCoord, float2(0.08f, 0.10f), float2(0.91f, 0.57f));
+    float textMask = GetRectangleMask(texCoord, float2(0.08f, 0.57f), float2(0.92f, 0.92f));
+    float mask = frameFoil;
+    mask = lerp(mask, artworkFoil, artworkMask);
+    mask = lerp(mask, textFoil, textMask);
+    return mask;
+}
+
 float4 PS(VS_OUTPUT input) : SV_Target
 {
     float3 n = normalize(input.worldNormal);
@@ -120,15 +150,16 @@ float4 PS(VS_OUTPUT input) : SV_Target
     // procedural surface detail
     float3 foilNormal = GetFoilNormal(input.texCoord, n, t, b);
     float reflection = saturate(dot(foilNormal, halfVector));
+    float foilMask = GetFoilMask(input.texCoord);
 
     // broad coloured reflection
     float highlight = pow(reflection, highlightPower);
-    float foilAmount = highlight * d * foilStrength;
+    float foilAmount = highlight * d * foilStrength * foilMask;
     float3 foilColor = rainbowColor * lightSpecular.rgb * materialSpecular.rgb * foilAmount;
 
     // sharper white reflection
     float whiteHighlight = pow(reflection, highlightPower * 4.0f);
-    float whiteAmount = whiteHighlight * d * whiteHighlightStrength * foilStrength;
+    float whiteAmount = whiteHighlight * d * whiteHighlightStrength * foilStrength * foilMask;
     float3 whiteColor = lightSpecular.rgb * materialSpecular.rgb * whiteAmount;
 
     float3 finalColor = printedColor + foilColor + whiteColor;
