@@ -15,6 +15,7 @@ public:
     void DebugUI() override;
 private:
     void UpdateCamera(float deltaTime);
+    void SetCardTexture(int index);
 
     Camera mCamera;
     DirectionalLight mDirectionalLight;
@@ -25,4 +26,10 @@ private:
     RenderObject mCardEdges = {};
 
     Math::Vector3 mCardRotation = Math::Vector3::Zero;
+    bool mAutoTilt = false;
+    float mTiltTime = 0.0f;
+    float mTiltSpeed = 1.0f;
+
+    std::vector<std::string> mCardTextures;
+    int mSelectedCard = 0;
 };

@@ -43,16 +43,23 @@ namespace GomiEngine::Graphics
             float rainbowShift = 0.0f;
             float highlightPower = 8.0f;
 
-            float detailStrength = 0.04f;
+            float detailStrength = 0.026f;
             float detailScale = 80.0f;
             float rainbowSaturation = 1.0f;
             float whiteHighlightStrength = 0.3f;
 
             float artworkFoil = 1.0f;
             float textFoil = 1.0f;
-            float frameFoil = 0.6f;
+            float frameFoil = 1.0f;
             int useFoilMask = 1;
+
+            int foilStyle = 0;
+            float patternScale = 8.0f;
+            float patternStrength = 0.8f;
+            float padding = 0.0f;
         };
+
+        bool mUseFoil = true;
 
         using TransformBuffer = TypedConstantBuffer<TransformData>;
         TransformBuffer mTransformBuffer;

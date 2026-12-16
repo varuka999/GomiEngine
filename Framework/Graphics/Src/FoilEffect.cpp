@@ -41,7 +41,12 @@ void FoilEffect::Begin()
 	mMaterialBuffer.BindPS(2);
 	mSettingsBuffer.BindPS(3);
 
-	mSettingsBuffer.Update(mSettingsData);
+	SettingsData settings = mSettingsData;
+	if (!mUseFoil)
+	{
+		settings.foilStrength = 0.0f;
+	}
+	mSettingsBuffer.Update(settings);
 }
 void FoilEffect::End()
 {
@@ -71,6 +76,7 @@ void FoilEffect::DebugUI()
 {
 	if (ImGui::CollapsingHeader("FoilEffect", ImGuiTreeNodeFlags_DefaultOpen))
 	{
+		ImGui::Checkbox("UseFoil", &mUseFoil);
 		ImGui::DragFloat("FoilStrength", &mSettingsData.foilStrength, 0.01f, 0.0f, 3.0f);
 		ImGui::DragFloat("RainbowScale", &mSettingsData.rainbowScale, 0.01f, 0.1f, 5.0f);
 		ImGui::DragFloat("RainbowShift", &mSettingsData.rainbowShift, 0.01f, -2.0f, 2.0f);
@@ -86,6 +92,9 @@ void FoilEffect::DebugUI()
 			mSettingsData.useFoilMask = useFoilMask ? 1 : 0;
 		}
 
+		ImGui::Combo("FoilStyle", &mSettingsData.foilStyle, "Traditional\0Chocobo Tracks\0Fracture\0Surge\0"); //nifty
+		ImGui::DragFloat("PatternScale", &mSettingsData.patternScale, 0.1f, 1.0f, 48.0f);
+		ImGui::DragFloat("PatternStrength", &mSettingsData.patternStrength, 0.01f, 0.0f, 1.0f);
 		ImGui::DragFloat("ArtworkFoil", &mSettingsData.artworkFoil, 0.01f, 0.0f, 1.0f);
 		ImGui::DragFloat("TextFoil", &mSettingsData.textFoil, 0.01f, 0.0f, 1.0f);
 		ImGui::DragFloat("FrameFoil", &mSettingsData.frameFoil, 0.01f, 0.0f, 1.0f);
