@@ -27,7 +27,11 @@ namespace GomiEngine::Graphics
         void SetCamera(const Camera& camera);
         void SetDirectionalLight(const DirectionalLight& directionalLight);
 
+        void SetArtworkFoil(int foilNumber);
+
     private:
+        int GetActiveFoilStyle() const;
+
         struct TransformData
         {
             Math::Matrix4 wvp;
@@ -60,6 +64,8 @@ namespace GomiEngine::Graphics
         };
 
         bool mUseFoil = true;
+        bool mUseArtworkFoil = true;
+        int mArtworkFoil = 1;
 
         using TransformBuffer = TypedConstantBuffer<TransformData>;
         TransformBuffer mTransformBuffer;

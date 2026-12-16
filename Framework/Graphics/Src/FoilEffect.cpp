@@ -42,11 +42,16 @@ void FoilEffect::Begin()
 	mSettingsBuffer.BindPS(3);
 
 	SettingsData settings = mSettingsData;
-	if (!mUseFoil)
+	const int activeStyle = GetActiveFoilStyle();
+
+	settings.foilStyle = activeStyle >= 0 ? activeStyle : 0;
+
+	if (!mUseFoil || activeStyle < 0)
 	{
 		settings.foilStrength = 0.0f;
 	}
-	mSettingsBuffer.Update(settings);
+
+	mSettingsBuffer.Update(settings);;
 }
 void FoilEffect::End()
 {
@@ -77,14 +82,34 @@ void FoilEffect::DebugUI()
 	if (ImGui::CollapsingHeader("FoilEffect", ImGuiTreeNodeFlags_DefaultOpen))
 	{
 		ImGui::Checkbox("UseFoil", &mUseFoil);
+		const char* const foilStyles[] = { "Traditional","Chocobo Tracks","Fracture","Surge" };
+		ImGui::Checkbox("Use Artwork Foil", &mUseArtworkFoil);
+
+		if (mUseArtworkFoil)
+		{
+			const int activeStyle = GetActiveFoilStyle();
+			ImGui::Text("Artwork Foil: %s", activeStyle < 0 ? "None" : foilStyles[activeStyle]);
+		}
+		else
+		{
+			ImGui::Combo("FoilStyle", &mSettingsData.foilStyle, foilStyles, IM_ARRAYSIZE(foilStyles));
+		}
+
 		ImGui::DragFloat("FoilStrength", &mSettingsData.foilStrength, 0.01f, 0.0f, 3.0f);
 		ImGui::DragFloat("RainbowScale", &mSettingsData.rainbowScale, 0.01f, 0.1f, 5.0f);
 		ImGui::DragFloat("RainbowShift", &mSettingsData.rainbowShift, 0.01f, -2.0f, 2.0f);
+		ImGui::DragFloat("RainbowSaturation", &mSettingsData.rainbowSaturation, 0.01f, 0.0f, 1.0f);
+
 		ImGui::DragFloat("HighlightPower", &mSettingsData.highlightPower, 0.1f, 1.0f, 128.0f);
+		ImGui::DragFloat("WhiteHighlightStrength", &mSettingsData.whiteHighlightStrength, 0.01f, 0.0f, 2.0f);
 		ImGui::DragFloat("DetailStrength", &mSettingsData.detailStrength, 0.001f, 0.0f, 0.2f);
 		ImGui::DragFloat("DetailScale", &mSettingsData.detailScale, 1.0f, 1.0f, 150.0f);
-		ImGui::DragFloat("RainbowSaturation", &mSettingsData.rainbowSaturation, 0.01f, 0.0f, 1.0f);
-		ImGui::DragFloat("WhiteHighlightStrength", &mSettingsData.whiteHighlightStrength, 0.01f, 0.0f, 2.0f);
+
+		if (GetActiveFoilStyle() > 0)
+		{
+			ImGui::DragFloat("PatternScale", &mSettingsData.patternScale, 0.1f, 1.0f, 48.0f);
+			ImGui::DragFloat("PatternStrength", &mSettingsData.patternStrength, 0.01f, 0.0f, 1.0f);
+		}
 
 		bool useFoilMask = mSettingsData.useFoilMask > 0;
 		if (ImGui::Checkbox("UseFoilMask", &useFoilMask))
@@ -92,12 +117,12 @@ void FoilEffect::DebugUI()
 			mSettingsData.useFoilMask = useFoilMask ? 1 : 0;
 		}
 
-		ImGui::Combo("FoilStyle", &mSettingsData.foilStyle, "Traditional\0Chocobo Tracks\0Fracture\0Surge\0"); //nifty
-		ImGui::DragFloat("PatternScale", &mSettingsData.patternScale, 0.1f, 1.0f, 48.0f);
-		ImGui::DragFloat("PatternStrength", &mSettingsData.patternStrength, 0.01f, 0.0f, 1.0f);
-		ImGui::DragFloat("ArtworkFoil", &mSettingsData.artworkFoil, 0.01f, 0.0f, 1.0f);
-		ImGui::DragFloat("TextFoil", &mSettingsData.textFoil, 0.01f, 0.0f, 1.0f);
-		ImGui::DragFloat("FrameFoil", &mSettingsData.frameFoil, 0.01f, 0.0f, 1.0f);
+		if (useFoilMask)
+		{
+			ImGui::DragFloat("ArtworkFoil", &mSettingsData.artworkFoil, 0.01f, 0.0f, 1.0f);
+			ImGui::DragFloat("TextFoil", &mSettingsData.textFoil, 0.01f, 0.0f, 1.0f);
+			ImGui::DragFloat("FrameFoil", &mSettingsData.frameFoil, 0.01f, 0.0f, 1.0f);
+		}
 	}
 }
 void FoilEffect::SetCamera(const Camera& camera)
@@ -107,4 +132,17 @@ void FoilEffect::SetCamera(const Camera& camera)
 void FoilEffect::SetDirectionalLight(const DirectionalLight& directionalLight)
 {
 	mDirectionalLight = &directionalLight;
+}
+void FoilEffect::SetArtworkFoil(int foilNumber)
+{
+	mArtworkFoil = foilNumber;
+}
+int FoilEffect::GetActiveFoilStyle() const
+{
+	if (mUseArtworkFoil)
+	{
+		return mArtworkFoil - 1;
+	}
+
+	return mSettingsData.foilStyle;
 }

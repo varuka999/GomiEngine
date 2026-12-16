@@ -15,6 +15,7 @@ public:
     void DebugUI() override;
 private:
     void UpdateCamera(float deltaTime);
+    void LoadCardTextures();
     void SetCardTexture(int index);
 
     Camera mCamera;

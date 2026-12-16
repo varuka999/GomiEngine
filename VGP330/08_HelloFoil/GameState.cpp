@@ -6,7 +6,7 @@ using namespace GomiEngine;
 using namespace GomiEngine::Graphics;
 using namespace GomiEngine::Input;
 
-// helper
+// helpers
 namespace
 {
 	void AddCardFace(Mesh& mesh,
@@ -130,6 +130,20 @@ namespace
 			AddCardFace(edgeMesh, front0, back0, back1, front1, normal, tangent);
 		}
 	}
+
+	bool HasFoilPrefix(const std::string& fileName)
+	{
+		return fileName.size() >= 2
+			&& fileName[0] >= '0'
+			&& fileName[0] <= '4'
+			&& fileName[1] == '_';
+	}
+
+	std::string GetArtworkName(const std::string& fileName)
+	{
+		const size_t nameStart = HasFoilPrefix(fileName) ? 2 : 0;
+		return std::filesystem::path(fileName.substr(nameStart)).stem().string();
+	}
 }
 
 void GameState::Initialize()
@@ -145,51 +159,26 @@ void GameState::Initialize()
 	mDirectionalLight.specular = { 0.9f, 0.9f, 0.9f, 1.0f };
 
 	// card
-	Mesh mesh = MeshBuilder::CreatePlane(39, 28, 1.0f, false);
-
-	// get dimensions from the existing plane
-	const float w = mesh.vertices.back().position.x;
-	const float h = mesh.vertices.back().position.y;
-	const float depth = w * 0.01f;
-	const float cornerRadius = w * 0.12f;
-
-	// create rounded card
+	const float cardWidth = 28.0f;
+	const float cardHeight = 39.0f;
+	const float halfWidth = cardWidth * 0.5f;
+	const float halfHeight = cardHeight * 0.5f;
+	const float depth = halfWidth * 0.01f;
+	const float cornerRadius = halfWidth * 0.12f;
 	Mesh frontMesh;
 	Mesh backMesh;
 	Mesh edgeMesh;
 
-	CreateRoundedCard(frontMesh, backMesh, edgeMesh, w, h, depth, cornerRadius);
+	CreateRoundedCard(frontMesh, backMesh, edgeMesh, halfWidth, halfHeight, depth, cornerRadius);
 
 	mCard.meshBuffer.Initialize(frontMesh);
-	mCardTextures.clear();
-	for (const auto& entry : std::filesystem::directory_iterator("../../Assets/Textures/cards"))
-	{
-		if (entry.is_regular_file() && entry.path().extension() == ".png")
-		{
-			std::string fileName = entry.path().filename().string();
-
-			if (fileName != "magic_card_back.png")
-			{
-				mCardTextures.push_back(fileName);
-			}
-		}
-	}
-
-	std::sort(mCardTextures.begin(), mCardTextures.end());
-
-	if (!mCardTextures.empty())
-	{
-		SetCardTexture(0);
-	}
+	LoadCardTextures();
 
 	mCardBack.meshBuffer.Initialize(backMesh);
 	mCardBack.diffuseMapId = TextureManager::Get()->LoadTexture("cards/magic_card_back.png");
-	mCardBack.material.ambient = { 1.0f, 1.0f, 1.0f, 1.0f };
-	mCardBack.material.diffuse = { 1.0f, 1.0f, 1.0f, 1.0f };
 	mCardBack.material.specular = { 0.0f, 0.0f, 0.0f, 1.0f };
 
 	mCardEdges.meshBuffer.Initialize(edgeMesh);
-	mCardEdges.diffuseMapId = TextureManager::Get()->LoadTexture("Images/white.jpg");
 	mCardEdges.material.ambient = { 0.35f, 0.30f, 0.23f, 1.0f };
 	mCardEdges.material.diffuse = mCardEdges.material.ambient;
 	mCardEdges.material.specular = { 0.0f, 0.0f, 0.0f, 1.0f };
@@ -243,9 +232,12 @@ void GameState::Render()
 	mStandardEffect.Render(mCardEdges);
 	mStandardEffect.End();
 
-	mFoilEffect.Begin();
-	mFoilEffect.Render(mCard);
-	mFoilEffect.End();
+	if (!mCardTextures.empty())
+	{
+		mFoilEffect.Begin();
+		mFoilEffect.Render(mCard);
+		mFoilEffect.End();
+	}
 }
 void GameState::DebugUI()
 {
@@ -254,13 +246,18 @@ void GameState::DebugUI()
 	{
 		if (!mCardTextures.empty())
 		{
-			if (ImGui::BeginCombo("Artwork", mCardTextures[mSelectedCard].c_str()))
+			const std::string selectedArtwork = GetArtworkName(mCardTextures[mSelectedCard]);
+
+			if (ImGui::BeginCombo("Artwork", selectedArtwork.c_str()))
 			{
 				for (int i = 0; i < static_cast<int>(mCardTextures.size()); ++i)
 				{
-					bool selected = mSelectedCard == i;
+					const std::string artworkName = GetArtworkName(mCardTextures[i]);
+					const bool selected = mSelectedCard == i;
 
-					if (ImGui::Selectable(mCardTextures[i].c_str(), selected))
+					ImGui::PushID(i);
+
+					if (ImGui::Selectable(artworkName.c_str(), selected))
 					{
 						SetCardTexture(i);
 					}
@@ -269,6 +266,8 @@ void GameState::DebugUI()
 					{
 						ImGui::SetItemDefaultFocus();
 					}
+
+					ImGui::PopID();
 				}
 
 				ImGui::EndCombo();
@@ -288,6 +287,10 @@ void GameState::DebugUI()
 				SetCardTexture((mSelectedCard + 1) % count);
 			}
 		}
+		//else
+		//{
+		//	ImGui::TextUnformatted("No card artwork found");
+		//}
 
 		ImGui::DragFloat3("Position", &mCard.transform.position.x, 0.1f);
 		ImGui::SliderFloat3("Rotation", &mCardRotation.x, -180.0f, 180.0f);
@@ -351,16 +354,48 @@ void GameState::UpdateCamera(float deltaTime)
 		mCamera.Pitch(input->GetMouseMoveY() * turnSpeed * deltaTime);
 	}
 }
+void GameState::LoadCardTextures()
+{
+	mCardTextures.clear();
+
+	for (const auto& entry : std::filesystem::directory_iterator("../../Assets/Textures/cards"))
+	{
+		if (!entry.is_regular_file() || entry.path().extension() != ".png")
+		{
+			continue;
+		}
+
+		const std::string fileName = entry.path().filename().string();
+		if (fileName != "magic_card_back.png")
+		{
+			mCardTextures.push_back(fileName);
+		}
+	}
+
+	std::sort(mCardTextures.begin(), mCardTextures.end(),
+		[](const std::string& first, const std::string& second)
+		{
+			return GetArtworkName(first) < GetArtworkName(second);
+		});
+
+	if (!mCardTextures.empty())
+	{
+		SetCardTexture(0);
+	}
+}
 void GameState::SetCardTexture(int index)
 {
 	TextureManager* tm = TextureManager::Get();
+	const std::string& fileName = mCardTextures[index];
 
-	std::filesystem::path texturePath =
-		std::filesystem::path("cards") / mCardTextures[index];
+	std::filesystem::path texturePath = std::filesystem::path("cards") / fileName;
 
 	TextureId textureId = tm->LoadTexture(texturePath);
 	tm->ReleaseTexture(mCard.diffuseMapId);
 
 	mCard.diffuseMapId = textureId;
 	mSelectedCard = index;
+
+	const int foilNumber = HasFoilPrefix(fileName) ? fileName[0] - '0' : 1;
+	mFoilEffect.SetArtworkFoil(foilNumber);
 }

@@ -128,10 +128,14 @@ float GetSegmentDistance(float2 samplePoint, float2 start, float2 end)
     return length(samplePoint - (start + direction * position));
 }
 
+float2 GetPatternUV(float2 texCoord)
+{
+    return float2(texCoord.x * (28.0f / 39.0f), texCoord.y) * patternScale;
+}
+
 float GetChocoboMask(float2 texCoord)
 {
-    float2 patternUV = float2(texCoord.x * (28.0f / 39.0f), texCoord.y);
-    patternUV *= patternScale;
+    float2 patternUV = GetPatternUV(texCoord);
 
     // stagger
     float row = floor(patternUV.y);
@@ -147,7 +151,7 @@ float GetChocoboMask(float2 texCoord)
 
     samplePoint = float2(samplePoint.x * c - samplePoint.y * s, samplePoint.x * s + samplePoint.y * c);
 
-    // custom footfoot
+    // custom footprint
     float2 root = float2(0.0f, 0.10f);
     float leftToe = GetSegmentDistance(samplePoint, root, float2(-0.15f, -0.12f));
     float middleToe = GetSegmentDistance(samplePoint, root, float2(0.0f, -0.23f));
@@ -167,9 +171,8 @@ float GetPatternRandom(float2 value)
 
 float3 GetFractureData(float2 texCoord)
 {
-    float2 patternUV = float2(texCoord.x * (28.0f / 39.0f), texCoord.y);
-    patternUV *= patternScale;
-
+    float2 patternUV = GetPatternUV(texCoord);
+    
     float2 cell = floor(patternUV);
     float2 localUV = frac(patternUV);
 
@@ -178,16 +181,12 @@ float3 GetFractureData(float2 texCoord)
     float2 triangleId = cell * 2.0f + float2(sampleTriangle, 0.0f);
 
     // stable values for reflection direction and rainbow offset
-    return float3(
-        GetPatternRandom(triangleId),
-        GetPatternRandom(triangleId + float2(19.37f, 7.13f)),
-        GetPatternRandom(triangleId + float2(47.11f, 31.79f)));
+    return float3(GetPatternRandom(triangleId), GetPatternRandom(triangleId + float2(19.37f, 7.13f)), GetPatternRandom(triangleId + float2(47.11f, 31.79f)));
 }
 
 float3 GetSurgeData(float2 texCoord)
 {
-    float2 patternUV = float2(texCoord.x * (28.0f / 39.0f), texCoord.y);
-    patternUV *= patternScale;
+    float2 patternUV = GetPatternUV(texCoord);
 
     // bend the bands in two directions
     float warp = patternUV.x * 1.6f + patternUV.y * 0.8f;
@@ -213,88 +212,57 @@ float4 PS(VS_OUTPUT input) : SV_Target
     float3 halfVector = normalize(light + view);
 
     // printed card
-    float4 diffuseColor = diffuseMap.Sample(textureSampler, input.texCoord);
+    float3 diffuseColor = diffuseMap.Sample(textureSampler, input.texCoord).rgb;
     float d = saturate(dot(light, n));
     float3 ambient = lightAmbient.rgb * materialAmbient.rgb;
     float3 diffuse = d * lightDiffuse.rgb * materialDiffuse.rgb;
-    float3 printedColor =(materialEmissive.rgb + ambient + diffuse) * diffuseColor.rgb;
+    float3 printedColor = (materialEmissive.rgb + ambient + diffuse) * diffuseColor;
 
-    // style values
-    float3 fractureData = float3(0.5f, 0.5f, 0.5f);
-    float3 surgeData = float3(0.0f, 0.0f, 0.5f);
-
-    if (foilStyle == 2)
-    {
-        fractureData = GetFractureData(input.texCoord);
-    }
-    else if (foilStyle == 3)
-    {
-        surgeData = GetSurgeData(input.texCoord);
-    }
-
-    // rainbow position
-    float angleOffset = dot(t, halfVector) + dot(b, halfVector) * 0.5f;
-    float surfaceOffset =(input.texCoord.x - 0.5f) * 0.65f+ (input.texCoord.y - 0.5f) * 0.2f;
-    float rainbowPosition =(angleOffset + surfaceOffset) * rainbowScale + rainbowShift;
-
-    if (foilStyle == 2)
-    {
-        rainbowPosition +=(fractureData.z - 0.5f) * patternStrength * 0.6f;
-    }
-    else if (foilStyle == 3)
-    {
-        rainbowPosition +=(surgeData.z - 0.5f) * patternStrength * 0.4f;
-    }
-
-    float3 rainbowColor = GetRainbowColor(rainbowPosition);
-
-    // rainbow saturation
-    float brightness = dot(rainbowColor, float3(0.2126f, 0.7152f, 0.0722f));
-    rainbowColor = lerp(brightness.xxx, rainbowColor, rainbowSaturation);
-
-    // procedural surface detail
+    // style adjustments
     float3 foilNormal = GetFoilNormal(input.texCoord, n, t, b);
+    float rainbowOffset = 0.0f;
+    float patternMultiplier = 1.0f;
 
-    if (foilStyle == 2)
-    {
-        float2 tilt = (fractureData.xy - 0.5f) * patternStrength * 0.5f;
-
-        foilNormal = normalize(foilNormal + t * tilt.x + b * tilt.y);
-    }
-    else if (foilStyle == 3)
-    {
-        float2 tilt = surgeData.xy * patternStrength * 0.15f;
-
-        foilNormal = normalize(foilNormal + t * tilt.x + b * tilt.y);
-    }
-
-    float reflection = saturate(dot(foilNormal, halfVector));
-    float foilMask = GetFoilMask(input.texCoord);
-
-    // style pattern strength
     if (foilStyle == 1)
     {
         float tracks = GetChocoboMask(input.texCoord);
         float pattern = lerp(0.15f, 1.0f, tracks);
-
-        foilMask *= lerp(1.0f, pattern, patternStrength);
+        patternMultiplier = lerp(1.0f, pattern, patternStrength);
+    }
+    else if (foilStyle == 2)
+    {
+        float3 fractureData = GetFractureData(input.texCoord);
+        float2 tilt = (fractureData.xy - 0.5f) * patternStrength * 0.5f;
+        foilNormal = normalize(foilNormal + t * tilt.x + b * tilt.y);
+        rainbowOffset = (fractureData.z - 0.5f) * patternStrength * 0.6f;
     }
     else if (foilStyle == 3)
     {
+        float3 surgeData = GetSurgeData(input.texCoord);
+        float2 tilt = surgeData.xy * patternStrength * 0.15f;
+        foilNormal = normalize(foilNormal + t * tilt.x + b * tilt.y);
+        rainbowOffset = (surgeData.z - 0.5f) * patternStrength * 0.4f;
         float pattern = lerp(0.35f, 1.0f, surgeData.z);
-
-        foilMask *= lerp(1.0f, pattern, patternStrength);
+        patternMultiplier = lerp(1.0f, pattern, patternStrength);
     }
 
-    // broad coloured reflection
-    float highlight = pow(reflection, highlightPower);
-    float foilAmount = highlight * d * foilStrength * foilMask;
-    float3 foilColor =rainbowColor * lightSpecular.rgb * materialSpecular.rgb * foilAmount;
+    // rainbow colour
+    float angleOffset = dot(t, halfVector) + dot(b, halfVector) * 0.5f;
+    float surfaceOffset = (input.texCoord.x - 0.5f) * 0.65f + (input.texCoord.y - 0.5f) * 0.2f;
+    float rainbowPosition = (angleOffset + surfaceOffset) * rainbowScale + rainbowShift + rainbowOffset;
+    float3 rainbowColor = GetRainbowColor(rainbowPosition);
+    float brightness = dot(rainbowColor, float3(0.2126f, 0.7152f, 0.0722f));
+    rainbowColor = lerp(brightness.xxx, rainbowColor, rainbowSaturation);
 
-    // sharper white reflection
+    // coloured and white reflections
+    float reflection = saturate(dot(foilNormal, halfVector));
+    float foilMask = GetFoilMask(input.texCoord) * patternMultiplier;
+    float reflectionStrength = d * foilStrength * foilMask;
+    float3 specularColor = lightSpecular.rgb * materialSpecular.rgb;
+    float highlight = pow(reflection, highlightPower);
+    float3 foilColor = rainbowColor * specularColor * highlight * reflectionStrength;
     float whiteHighlight = pow(reflection, highlightPower * 4.0f);
-    float whiteAmount =whiteHighlight * d * whiteHighlightStrength * foilStrength * foilMask;
-    float3 whiteColor =lightSpecular.rgb * materialSpecular.rgb * whiteAmount;
-    float3 finalColor = printedColor + foilColor + whiteColor;
-    return float4(finalColor, 1.0f);
+    float3 whiteColor = specularColor * whiteHighlight * whiteHighlightStrength * reflectionStrength;
+
+    return float4(printedColor + foilColor + whiteColor, 1.0f);
 }
