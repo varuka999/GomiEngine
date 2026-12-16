@@ -18,8 +18,11 @@ private:
 
     Camera mCamera;
     DirectionalLight mDirectionalLight;
+    StandardEffect mStandardEffect;
     FoilEffect mFoilEffect;
     RenderObject mCard = {};
+    RenderObject mCardBack = {};
+    RenderObject mCardEdges = {};
 
     Math::Vector3 mCardRotation = Math::Vector3::Zero;
 };

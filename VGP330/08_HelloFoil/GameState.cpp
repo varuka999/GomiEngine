@@ -4,6 +4,34 @@ using namespace GomiEngine;
 using namespace GomiEngine::Graphics;
 using namespace GomiEngine::Input;
 
+// helper
+namespace
+{
+	void AddCardFace(Mesh& mesh,
+		const Math::Vector3& bottomLeft,
+		const Math::Vector3& topLeft,
+		const Math::Vector3& topRight,
+		const Math::Vector3& bottomRight,
+		const Math::Vector3& normal,
+		const Math::Vector3& tangent)
+	{
+		const uint32_t index = static_cast<uint32_t>(mesh.vertices.size());
+
+		mesh.vertices.push_back({ bottomLeft, normal, tangent, { 0.0f, 1.0f } });
+		mesh.vertices.push_back({ topLeft, normal, tangent, { 0.0f, 0.0f } });
+		mesh.vertices.push_back({ topRight, normal, tangent, { 1.0f, 0.0f } });
+		mesh.vertices.push_back({ bottomRight, normal, tangent, { 1.0f, 1.0f } });
+
+		mesh.indices.push_back(index);
+		mesh.indices.push_back(index + 1);
+		mesh.indices.push_back(index + 2);
+
+		mesh.indices.push_back(index);
+		mesh.indices.push_back(index + 2);
+		mesh.indices.push_back(index + 3);
+	}
+}
+
 void GameState::Initialize()
 {
 	// set up camera
@@ -19,7 +47,72 @@ void GameState::Initialize()
 	// set up card
 	Mesh mesh = MeshBuilder::CreatePlane(39, 28, 1.0f, false);
 	mCard.meshBuffer.Initialize(mesh);
-	//mCard.transform.scale = { 2.6f * (672.0f / 936.0f), 2.6f, 1.0f };
+
+	// get dimensions from the existing card mesh
+	const float w = mesh.vertices.back().position.x;
+	const float h = mesh.vertices.back().position.y;
+	const float depth = w * 0.01f;
+
+	// create card back
+	Mesh backMesh;
+	AddCardFace(backMesh,
+		{ w, -h, depth },
+		{ w, h, depth },
+		{ -w, h, depth },
+		{ -w, -h, depth },
+		{ 0.0f, 0.0f, 1.0f },
+		{ -1.0f, 0.0f, 0.0f });
+
+	mCardBack.meshBuffer.Initialize(backMesh);
+	mCardBack.diffuseMapId = TextureManager::Get()->LoadTexture("Images/white.jpg");
+	mCardBack.material.ambient = { 0.12f, 0.08f, 0.04f, 1.0f };
+	mCardBack.material.diffuse = mCardBack.material.ambient;
+	mCardBack.material.specular = { 0.0f, 0.0f, 0.0f, 1.0f };
+
+	// create card edges
+	Mesh edgeMesh;
+
+	// left
+	AddCardFace(edgeMesh,
+		{ -w, -h, depth },
+		{ -w, h, depth },
+		{ -w, h, 0.0f },
+		{ -w, -h, 0.0f },
+		{ -1.0f, 0.0f, 0.0f },
+		{ 0.0f, 0.0f, -1.0f });
+
+	// right
+	AddCardFace(edgeMesh,
+		{ w, -h, 0.0f },
+		{ w, h, 0.0f },
+		{ w, h, depth },
+		{ w, -h, depth },
+		{ 1.0f, 0.0f, 0.0f },
+		{ 0.0f, 0.0f, 1.0f });
+
+	// top
+	AddCardFace(edgeMesh,
+		{ -w, h, 0.0f },
+		{ -w, h, depth },
+		{ w, h, depth },
+		{ w, h, 0.0f },
+		{ 0.0f, 1.0f, 0.0f },
+		{ 1.0f, 0.0f, 0.0f });
+
+	// bottom
+	AddCardFace(edgeMesh,
+		{ -w, -h, depth },
+		{ -w, -h, 0.0f },
+		{ w, -h, 0.0f },
+		{ w, -h, depth },
+		{ 0.0f, -1.0f, 0.0f },
+		{ 1.0f, 0.0f, 0.0f });
+
+	mCardEdges.meshBuffer.Initialize(edgeMesh);
+	mCardEdges.diffuseMapId = TextureManager::Get()->LoadTexture("Images/white.jpg");
+	mCardEdges.material.ambient = { 0.35f, 0.30f, 0.23f, 1.0f };
+	mCardEdges.material.diffuse = mCardEdges.material.ambient;
+	mCardEdges.material.specular = { 0.0f, 0.0f, 0.0f, 1.0f };
 	mCard.diffuseMapId = TextureManager::Get()->LoadTexture("cards/nicol_bolas.png");
 
 	// set up the effect
@@ -27,10 +120,20 @@ void GameState::Initialize()
 	mFoilEffect.Initialize(shaderPath);
 	mFoilEffect.SetCamera(mCamera);
 	mFoilEffect.SetDirectionalLight(mDirectionalLight);
+
+	// set up the back and edge effect
+	shaderPath = L"../../Assets/Shaders/Standard.fx";
+	mStandardEffect.Initialize(shaderPath);
+	mStandardEffect.SetCamera(mCamera);
+	mStandardEffect.SetDirectionalLight(mDirectionalLight);
 }
 void GameState::Terminate()
 {
+	mCardEdges.Terminate();
+	mCardBack.Terminate();
 	mCard.Terminate();
+
+	mStandardEffect.Terminate();
 	mFoilEffect.Terminate();
 }
 void GameState::Update(float deltaTime)
@@ -41,9 +144,17 @@ void GameState::Update(float deltaTime)
 		mCardRotation.y * Math::Constants::DegToRad,
 		mCardRotation.x * Math::Constants::DegToRad,
 		mCardRotation.z * Math::Constants::DegToRad);
+
+	mCardBack.transform = mCard.transform;
+	mCardEdges.transform = mCard.transform;
 }
 void GameState::Render()
 {
+	mStandardEffect.Begin();
+		mStandardEffect.Render(mCardBack);
+		mStandardEffect.Render(mCardEdges);
+	mStandardEffect.End();
+
 	mFoilEffect.Begin();
 		mFoilEffect.Render(mCard);
 	mFoilEffect.End();
@@ -53,7 +164,14 @@ void GameState::DebugUI()
 	ImGui::Begin("Hello Foil", nullptr, ImGuiWindowFlags_AlwaysAutoResize);
 	if (ImGui::CollapsingHeader("Card", ImGuiTreeNodeFlags_DefaultOpen))
 	{
-		ImGui::DragFloat3("Rotation", &mCardRotation.x, 0.5f, -70.0f, 70.0f);
+		ImGui::DragFloat3("Position", &mCard.transform.position.x, 0.1f);
+		ImGui::SliderFloat3("Rotation", &mCardRotation.x, -180.0f, 180.0f);
+
+		if (ImGui::Button("Reset Card"))
+		{
+			mCard.transform.position = Math::Vector3::Zero;
+			mCardRotation = Math::Vector3::Zero;
+		}
 	}
 	if (ImGui::CollapsingHeader("Light", ImGuiTreeNodeFlags_DefaultOpen))
 	{
