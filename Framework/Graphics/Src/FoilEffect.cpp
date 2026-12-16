@@ -75,6 +75,10 @@ void FoilEffect::DebugUI()
 		ImGui::DragFloat("RainbowScale", &mSettingsData.rainbowScale, 0.01f, 0.1f, 5.0f);
 		ImGui::DragFloat("RainbowShift", &mSettingsData.rainbowShift, 0.01f, -2.0f, 2.0f);
 		ImGui::DragFloat("HighlightPower", &mSettingsData.highlightPower, 0.1f, 1.0f, 128.0f);
+		ImGui::DragFloat("DetailStrength", &mSettingsData.detailStrength, 0.001f, 0.0f, 0.2f);
+		ImGui::DragFloat("DetailScale", &mSettingsData.detailScale, 1.0f, 1.0f, 150.0f);
+		ImGui::DragFloat("RainbowSaturation", &mSettingsData.rainbowSaturation, 0.01f, 0.0f, 1.0f);
+		ImGui::DragFloat("WhiteHighlightStrength", &mSettingsData.whiteHighlightStrength, 0.01f, 0.0f, 2.0f);
 	}
 }
 void FoilEffect::SetCamera(const Camera& camera)

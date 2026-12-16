@@ -42,6 +42,11 @@ namespace GomiEngine::Graphics
             float rainbowScale = 1.0f;
             float rainbowShift = 0.0f;
             float highlightPower = 8.0f;
+
+            float detailStrength = 0.04f;
+            float detailScale = 80.0f;
+            float rainbowSaturation = 1.0f;
+            float whiteHighlightStrength = 0.3f;
         };
 
         using TransformBuffer = TypedConstantBuffer<TransformData>;
