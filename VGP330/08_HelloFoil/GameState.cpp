@@ -214,7 +214,7 @@ void GameState::Update(float deltaTime)
 	}
 
 	Math::Vector3 rotation = mCardRotation;
-	rotation.x += std::sin(mTiltTime * 0.7f) * 8.0f;
+    rotation.x += std::sin(mTiltTime * 0.7f) * 8.0f;
 	rotation.y += std::sin(mTiltTime) * 15.0f;
 
 	mCard.transform.rotation = Math::Quaternion::CreateFromYawPitchRoll(

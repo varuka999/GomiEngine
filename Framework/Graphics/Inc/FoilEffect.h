@@ -58,7 +58,7 @@ namespace GomiEngine::Graphics
             int useFoilMask = 1;
 
             int foilStyle = 0;
-            float patternScale = 8.0f;
+            float patternScale = 16.0f;
             float patternStrength = 0.8f;
             float padding = 0.0f;
         };
